@@ -1,0 +1,76 @@
+# =========================
+# Go
+# =========================
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go workspace
+/go.work
+/go.work.sum
+
+# Go build output
+/bin/
+/dist/
+/build/
+/tmp/
+
+# =========================
+# Air (hot reload)
+# =========================
+.air.toml
+.air
+/tmp/
+/**/tmp/
+
+# =========================
+# Environment variables
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# Docker
+# =========================
+docker-compose.override.yml
+**/.docker/
+
+# =========================
+# PostgreSQL / Database
+# =========================
+postgres_data/
+*.sql
+*.dump
+
+# =========================
+# Logs
+# =========================
+*.log
+
+# =========================
+# Editor / OS
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+*.bak
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+# =========================
+# Node / frontend (future-proof)
+# =========================
+node_modules/
+.next/
+dist/
