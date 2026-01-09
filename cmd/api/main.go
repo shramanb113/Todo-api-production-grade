@@ -31,6 +31,7 @@ func main() {
 	})
 
 	router.POST("/todos",handler.CreateTodoHandler(pool))
+	router.GET("/todos",handler.GetAllTodosHandler(pool))
 
 	log.Printf("🚀 Server running on port %s", cfg.Port)
 	if err := router.Run(":" + cfg.Port); err != nil {

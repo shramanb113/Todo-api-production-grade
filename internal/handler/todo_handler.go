@@ -48,3 +48,22 @@ func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 		})
 	}
 }
+
+func GetAllTodosHandler(pool *pgxpool.Pool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		todos, err := repository.GetAllTodos(pool)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"error":   "failed to fetch todos",
+			})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"success": true,
+			"data":    todos,
+		})
+	}
+}

@@ -40,4 +40,43 @@ func CreateTodo(
 	return &todo, nil
 }
 
+func GetAllTodos(pool *pgxpool.Pool) ([]models.Todo, error) {
+	ctx := context.Background()
 
+	const query = `
+		SELECT id, title, completed, created_at, updated_at
+		FROM todos
+		ORDER BY created_at DESC
+	`
+
+	rows, err := pool.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	todos := make([]models.Todo, 0)
+
+	for rows.Next() {
+		var todo models.Todo
+
+		err := rows.Scan(
+			&todo.ID,
+			&todo.Title,
+			&todo.Completed,
+			&todo.CreatedAt,
+			&todo.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		todos = append(todos, todo)
+	}
+
+	if rows.Err() != nil {
+		return nil, rows.Err()
+	}
+
+	return todos, nil
+}
