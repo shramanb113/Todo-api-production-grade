@@ -5,6 +5,7 @@ import (
 
 	"todo_api/internal/config"
 	"todo_api/internal/database"
+	"todo_api/internal/handler"
 
 	"github.com/gin-gonic/gin"
 )
@@ -28,6 +29,8 @@ func main() {
 			"database": "connected",
 		})
 	})
+
+	router.POST("/todos",handler.CreateTodoHandler(pool))
 
 	log.Printf("🚀 Server running on port %s", cfg.Port)
 	if err := router.Run(":" + cfg.Port); err != nil {
