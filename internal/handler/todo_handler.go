@@ -6,6 +6,8 @@ import (
 	"todo_api/internal/repository"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -13,6 +15,11 @@ type CreateTodoInput struct {
 	Title     string `json:"title" binding:"required"`
 	Completed *bool  `json:"completed"`
 }
+
+type GetTodoByIdInput struct {
+	ID string `uri:"id" binding:"required"`
+}
+
 
 func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -67,3 +74,52 @@ func GetAllTodosHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 		})
 	}
 }
+
+func GetTodoByIdHandler(pool *pgxpool.Pool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		var input GetTodoByIdInput
+
+		if err := c.ShouldBindUri(&input); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"success": false,
+				"error":   err.Error(),
+			})
+			return
+		}
+
+		todoID, err := uuid.Parse(input.ID)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"success": false,
+				"error":   "invalid uuid format",
+			})
+			return
+		}
+
+
+
+		todo, err := repository.GetTodoById(pool, todoID)
+		if err != nil {
+			if err == pgx.ErrNoRows {
+				c.JSON(http.StatusNotFound, gin.H{
+					"success": false,
+					"error":   "todo not found",
+				})
+				return
+			}
+
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"error":   "failed to fetch todo",
+			})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"success": true,
+			"data":    todo,
+		})
+	}
+}
+
