@@ -11,9 +11,10 @@ type Todo struct {
 	Title     string     `json:"title" db:"title"`
 	Completed bool       `json:"completed" db:"completed"`
 
+	UserID    *uuid.UUID `json:"user_id,omitempty" db:"user_id"`
+
 	CreatedAt time.Time  `json:"created_at" db:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at" db:"updated_at"`
-
 	DeletedAt *time.Time `json:"deleted_at,omitempty" db:"deleted_at"`
 }
 
