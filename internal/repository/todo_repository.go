@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+
 func CreateTodo(
 	pool *pgxpool.Pool,
 	title string,
@@ -21,19 +22,19 @@ func CreateTodo(
 	const query = `
 		INSERT INTO todos (title, completed)
 		VALUES ($1, $2)
-		RETURNING id, title, completed, created_at, updated_at
+		RETURNING id, title, completed, created_at, updated_at, deleted_at
 	`
 
 	var todo models.Todo
 
-	err := pool.QueryRow(ctx, query, title, completed).
-		Scan(
-			&todo.ID,
-			&todo.Title,
-			&todo.Completed,
-			&todo.CreatedAt,
-			&todo.UpdatedAt,
-		)
+	err := pool.QueryRow(ctx, query, title, completed).Scan(
+		&todo.ID,
+		&todo.Title,
+		&todo.Completed,
+		&todo.CreatedAt,
+		&todo.UpdatedAt,
+		&todo.DeletedAt,
+	)
 
 	if err != nil {
 		return nil, err
@@ -42,12 +43,14 @@ func CreateTodo(
 	return &todo, nil
 }
 
+// READ ALL
 func GetAllTodos(pool *pgxpool.Pool) ([]models.Todo, error) {
 	ctx := context.Background()
 
 	const query = `
-		SELECT id, title, completed, created_at, updated_at
+		SELECT id, title, completed, created_at, updated_at, deleted_at
 		FROM todos
+		WHERE deleted_at IS NULL
 		ORDER BY created_at DESC
 	`
 
@@ -62,14 +65,14 @@ func GetAllTodos(pool *pgxpool.Pool) ([]models.Todo, error) {
 	for rows.Next() {
 		var todo models.Todo
 
-		err := rows.Scan(
+		if err := rows.Scan(
 			&todo.ID,
 			&todo.Title,
 			&todo.Completed,
 			&todo.CreatedAt,
 			&todo.UpdatedAt,
-		)
-		if err != nil {
+			&todo.DeletedAt,
+		); err != nil {
 			return nil, err
 		}
 
@@ -83,6 +86,7 @@ func GetAllTodos(pool *pgxpool.Pool) ([]models.Todo, error) {
 	return todos, nil
 }
 
+// READ BY ID
 func GetTodoById(
 	pool *pgxpool.Pool,
 	id uuid.UUID,
@@ -91,9 +95,9 @@ func GetTodoById(
 	ctx := context.Background()
 
 	const query = `
-		SELECT id, title, completed, created_at, updated_at
+		SELECT id, title, completed, created_at, updated_at, deleted_at
 		FROM todos
-		WHERE id = $1
+		WHERE id = $1 AND deleted_at IS NULL
 	`
 
 	var todo models.Todo
@@ -104,16 +108,79 @@ func GetTodoById(
 		&todo.Completed,
 		&todo.CreatedAt,
 		&todo.UpdatedAt,
+		&todo.DeletedAt,
 	)
 
 	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, err // caller decides 404
-		}
+		return nil, err 
+	}
+
+	return &todo, nil
+}
+
+func PatchTodo(
+	pool *pgxpool.Pool,
+	id uuid.UUID,
+	input models.PatchTodoInput,
+) (*models.Todo, error) {
+
+	ctx := context.Background()
+
+	const query = `
+		UPDATE todos SET
+			title = COALESCE($2, title),
+			completed = COALESCE($3, completed),
+			updated_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL
+		RETURNING id, title, completed, created_at, updated_at, deleted_at
+	`
+
+	var todo models.Todo
+
+	err := pool.QueryRow(
+		ctx,
+		query,
+		id,
+		input.Title,
+		input.Completed,
+	).Scan(
+		&todo.ID,
+		&todo.Title,
+		&todo.Completed,
+		&todo.CreatedAt,
+		&todo.UpdatedAt,
+		&todo.DeletedAt,
+	)
+
+	if err != nil {
 		return nil, err
 	}
 
 	return &todo, nil
 }
 
-	
+// SOFT DELETE
+func DeleteTodo(
+	pool *pgxpool.Pool,
+	id uuid.UUID,
+) error {
+
+	ctx := context.Background()
+
+	const query = `
+		UPDATE todos
+		SET deleted_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL
+	`
+
+	cmdTag, err := pool.Exec(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	if cmdTag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+
+	return nil
+}
